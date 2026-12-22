@@ -1,0 +1,1 @@
+export type SocialNumberType = 'DNI' | 'CUIL' | 'CUIT';

@@ -11,6 +11,8 @@ import { routes } from './app.routes';
 import { provideHttpClient, withFetch, withInterceptors } from '@angular/common/http';
 import { authinterceptor } from './core/auth-interceptor';
 import { API_BASE_URL } from './core/api.config';
+import { inject, provideAppInitializer } from '@angular/core';
+import { AuthService } from './auth/service/auth-service';
 
 const LokiPreset = definePreset(Aura, {
     semantic: {
@@ -47,6 +49,10 @@ export const appConfig: ApplicationConfig = {
           cssLayer: false
         }
       }
-    })
+    }),
+    provideAppInitializer(() => {
+      inject(AuthService).init();
+    }
+    )
   ]
 };

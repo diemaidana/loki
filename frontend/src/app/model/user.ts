@@ -1,12 +1,17 @@
+import { AccountStatus } from "./account-status";
+import { Address } from "./address";
+import { SocialNumberType } from "./social-number-type";
+
 export interface User {
-    id?: string | number,
-    username: string;
+    uuid: string;
+    firstName: string;
+    lastName: string;
     email: string;
-    password: string;
-    fullName: string;
-    DNI: string;
-    phoneNumber: string;
-    address: string;
-    nationality: string;
-    isSeller: boolean;
+    documentType: SocialNumberType;
+    documentNumber: string;
+    address: Address | null;
+    status: AccountStatus;
+    emailVerified: boolean;
+    phoneNumber: string | null;
+    createdAt: string;
 }

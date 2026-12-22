@@ -1,79 +1,144 @@
 import { inject, Injectable } from '@angular/core';
-import { UserService } from '../../service/user-service';
-import { BehaviorSubject, catchError, firstValueFrom, map, Observable, tap, throwError } from 'rxjs';
+import { HttpClient } from '@angular/common/http';
+import { BehaviorSubject, map, Observable, tap } from 'rxjs';
 import { User } from '../../model/user';
+import { LoginRequest } from '../model/login-request';
+import { LoginResponse } from '../model/login-response';
+import { RegisterRequest } from '../model/register-request';
+import { EmailRequest } from '../model/email-request';
+import { ResetPasswordRequest } from '../model/reset-password-request';
+import { ChangePasswordRequest } from '../model/change-password-request';
+
+const TOKEN_KEY = 'auth_token';
+const EXPIRES_AT_KEY = 'auth_expires_at';
+const USER_KEY = 'user_data';
 
 @Injectable({
   providedIn: 'root',
 })
 export class AuthService {
-  private readonly userService = inject(UserService);
 
-  // Fuente de verdad del estado del usuario
-  private userSubject = new BehaviorSubject<User | null>(null);
-  public userState$ = this.userSubject.asObservable();
+  private readonly http = inject(HttpClient);
+
+  private readonly userSubject = new BehaviorSubject<User | null>(null);
+  public readonly userState$ = this.userSubject.asObservable();
 
   constructor() {
-    this.checkInitialAuth();
-  }
-
-  private checkInitialAuth(): void {
-    const token = localStorage.getItem('auth_token');
-    const userData = localStorage.getItem('user_data');
-    if (token && userData) {
-      this.userSubject.next(JSON.parse(userData));
+    if(this.hasValidToken()) {
+      this.userSubject.next(
+        this.readStoredUserData()
+      );
+    }
+    else {
+      this.clearSession();
     }
   }
 
-  isLoggedIn(): boolean {
-    return !!this.userSubject.value; 
+  init(): void {
+    if(this.hasValidToken()) {
+      this.fetchCurrentUser().subscribe({
+        error: () => {}
+      });
+    }
+  }
+  get currentUser(): User | null {
+    return this.userSubject.value;
   }
 
-  /**
-   * Valida el email y contraseña contra el json-server usando UserService.
-   */
+  isLoggedIn(): boolean {
+    return this.hasValidToken();
+  }
+
+  getToken(): string | null {
+    return this.hasValidToken() ? localStorage.getItem(TOKEN_KEY) : null;
+  }
+
+  /* ---------- Sesión ---------- */
+
   login(email: string, password: string): Observable<User> {
-    // Llamamos al UserService para obtener los usuarios y filtramos
-    // Nota: Asumimos que userService.getUsers() retorna Observable<User[]>
-    return this.userService.getUsers().pipe(
-      map(users => {
-        // Buscamos el usuario que coincida con email y password
-        const user = users.find(u => u.email === email && (u as any).password === password);
-        
-        if (!user) {
-          throw new Error('Credenciales inválidas');
-        }
-        
-        return user;
-      }),
-      tap((user) => {
-        // Login exitoso: Actualizamos estado y localStorage
-        this.userSubject.next(user);
-        
-        // Usamos el ID del usuario como token simple o generamos uno
-        const token = `token_${(user as any).id || Date.now()}`;
-        
-        localStorage.setItem('auth_token', token);
-        localStorage.setItem('user_data', JSON.stringify(user));
-      }),
-      catchError(err => {
-        // Propagamos el error para que el componente lo maneje
-        return throwError(() => err);
-      })
+    const body: LoginRequest = { email, password };
+    return this.http.post<LoginResponse>('/auth/login', body).pipe(
+      tap(response => this.saveSession(response)),
+      map(response => response.account),
+    );
+  }
+
+  logout(): void {
+    this.clearSession();
+  }
+
+  fetchCurrentUser(): Observable<User> {
+    return this.http.get<User>('/auth/me').pipe(
+      tap(user => this.updateCurrentUser(user)),
     );
   }
 
   updateCurrentUser(user: User): void {
-    // 1. Emitimos el nuevo valor a todos los suscriptores (Header, etc.)
     this.userSubject.next(user);
-    
-    // 2. Actualizamos la persistencia para que no se pierda al recargar
-    localStorage.setItem('user_data', JSON.stringify(user));
+    localStorage.setItem(USER_KEY, JSON.stringify(user));
   }
-  
-  logout(): void {
-    localStorage.removeItem('auth_token');
-    localStorage.removeItem('user_data');
+
+  /* ---------- Registro y verificación ---------- */
+
+  register(body: RegisterRequest): Observable<void> {
+    return this.http.post<void>('/auth/register', body);
+  }
+
+  verifyEmail(token: string): Observable<void> {
+    return this.http.post<void>('/auth/email/verify', { token });
+  }
+
+  resendVerification(email: string): Observable<void> {
+    const body: EmailRequest = { email };
+    return this.http.post<void>('/auth/email/verify/request', body);
+  }
+
+  /* ---------- Contraseña ---------- */
+
+  forgotPassword(email: string): Observable<void> {
+    const body: EmailRequest = { email };
+    return this.http.post<void>('/auth/password/forgot', body);
+  }
+
+  resetPassword(body: ResetPasswordRequest): Observable<void> {
+    return this.http.post<void>('/auth/password/reset', body);
+  }
+
+  // El back invalida todos los tokens al cambiar la contraseña,
+  // así que la sesión actual también se cierra.
+  changePassword(body: ChangePasswordRequest): Observable<void> {
+    return this.http.post<void>('/auth/password/change', body).pipe(
+      tap(() => this.clearSession()),
+    );
+  }
+  /* ---------- Privadas ---------- */
+
+  private saveSession(response: LoginResponse): void {
+    localStorage.setItem(TOKEN_KEY, response.token);
+    localStorage.setItem(EXPIRES_AT_KEY, response.expiresAt);
+    this.updateCurrentUser(response.account);
+  }
+
+  private clearSession(): void {
+    localStorage.removeItem(TOKEN_KEY);
+    localStorage.removeItem(EXPIRES_AT_KEY);
+    localStorage.removeItem(USER_KEY);
     this.userSubject.next(null);
   }
+
+  private hasValidToken(): boolean {
+    const token = localStorage.getItem(TOKEN_KEY);
+    const expiresAt = localStorage.getItem(EXPIRES_AT_KEY);
+    return !!token && !!expiresAt && new Date(expiresAt).getTime() > Date.now();
+  }
+
+  private readStoredUser(): User | null {
+    try {
+      const raw = localStorage.getItem(USER_KEY);
+      return raw ? (JSON.parse(raw) as User) : null;
+    } catch {
+      return null;
+    }
+  }
+}
 }

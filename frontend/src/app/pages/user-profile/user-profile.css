@@ -27,3 +27,19 @@
     gap: 10px;
     justify-content: center;
 }
+
+.readonly-data {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 0.5rem 1rem;
+    margin: 0 0 1rem;
+    text-align: left;
+}
+
+.readonly-data dt {
+    font-weight: 600;
+}
+
+.readonly-data dd {
+    margin: 0;
+}

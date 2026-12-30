@@ -4,7 +4,7 @@ import { UserForm } from './pages/user-form/user-form';
 import { SignIn } from './pages/sign-in/sign-in';
 import { ListProducts } from './pages/list-products/list-products';
 import { ProductDetails } from './pages/product-details/product-details';
-import { authGuardGuard } from './auth/guards/auth-guard-guard';
+import { authGuard } from './auth/guards/auth-guard';
 import { UserProfile } from './pages/user-profile/user-profile';
 import { SellerDash } from './pages/seller-dash/seller-dash';
 import { Cart } from './pages/cart/cart';
@@ -15,8 +15,8 @@ export const routes: Routes = [
     {path: 'sign-in', component: SignIn, title:"Acceder"},
     {path: 'list-products', component: ListProducts},
     {path: 'product-detail/:id', component: ProductDetails},
-    {path: 'profile/:id', component: UserProfile, canActivate: [authGuardGuard], title:"Mi Perfil"},
-    {path: ':id/seller-dash', component: SellerDash, canActivate: [authGuardGuard], title: "Dashboard"},
-    {path: ':id/cart', component: Cart, canActivate: [authGuardGuard], title:"Carrito"},
+    {path: 'profile/:id', component: UserProfile, canActivate: [authGuard], title:"Mi Perfil"},
+    {path: ':id/seller-dash', component: SellerDash, canActivate: [authGuard], title: "Dashboard"},
+    {path: ':id/cart', component: Cart, canActivate: [authGuard], title:"Carrito"},
     {path: '**', redirectTo: ''}
 ];

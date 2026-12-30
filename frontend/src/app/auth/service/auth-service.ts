@@ -132,7 +132,7 @@ export class AuthService {
     return !!token && !!expiresAt && new Date(expiresAt).getTime() > Date.now();
   }
 
-  private readStoredUser(): User | null {
+  private readStoredUserData(): User | null {
     try {
       const raw = localStorage.getItem(USER_KEY);
       return raw ? (JSON.parse(raw) as User) : null;
@@ -140,5 +140,4 @@ export class AuthService {
       return null;
     }
   }
-}
 }

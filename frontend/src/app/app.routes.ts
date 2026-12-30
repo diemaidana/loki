@@ -15,8 +15,8 @@ export const routes: Routes = [
     {path: 'sign-in', component: SignIn, title:"Acceder"},
     {path: 'list-products', component: ListProducts},
     {path: 'product-detail/:id', component: ProductDetails},
-    {path: 'profile/:id', component: UserProfile, canActivate: [authGuard], title:"Mi Perfil"},
-    {path: ':id/seller-dash', component: SellerDash, canActivate: [authGuard], title: "Dashboard"},
-    {path: ':id/cart', component: Cart, canActivate: [authGuard], title:"Carrito"},
+    { path: 'profile', component: UserProfile, canActivate: [authGuard], title: 'Mi Perfil' },
+    { path: 'seller-dash', component: SellerDash, canActivate: [authGuard], title: 'Dashboard' },
+    { path: 'cart', component: Cart, canActivate: [authGuard], title: 'Carrito' },
     {path: '**', redirectTo: ''}
 ];

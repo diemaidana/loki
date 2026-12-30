@@ -1,51 +1,30 @@
 import { inject, Injectable } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { Observable, tap } from 'rxjs';
 import { User } from '../model/user';
-import { HttpClient, HttpHeaders } from '@angular/common/http';
-import { catchError, Observable, throwError } from 'rxjs';
+import { UpdateUserRequest } from '../model/update-user-request';
+import { AuthService } from '../auth/service/auth-service';
 
 @Injectable({
   providedIn: 'root',
 })
 export class UserService {
   private readonly http = inject(HttpClient);
-  private readonly urlApi = "http://localhost:3000/users";
-  
-  // Get
-  getUsers(){
-    return this.http.get<User[]>(this.urlApi);
-  }
-  getUserById(id: string | number){
-    return this.http.get<User[]>(`${this.urlApi}/${id}`);
+  private readonly authService = inject(AuthService);
+
+  // PATCH /api/users/me: edita el perfil del usuario logueado.
+  // El back devuelve la cuenta actualizada; se actualiza la sesión para que el header y el resto se enteren.
+  updateMe(body: UpdateUserRequest): Observable<User> {
+    return this.http.patch<User>('/users/me', body).pipe(
+      tap(user => this.authService.updateCurrentUser(user)),
+    );
   }
 
-  postUser(user: User): Observable<User> {
-    const headers = new HttpHeaders({ 'Content-Type': 'application/json' });
-    return this.http.post<User>(this.urlApi, user, { headers, withCredentials: false })
-      .pipe(
-        catchError(err => {
-          console.error('UserService.postUser error:', err);
-          return throwError(() => err);
-        })
-      );
-  }
-  updateUser(id: string | number, user: Partial<User>): Observable<User> {
-    const headers = new HttpHeaders({ 'Content-Type': 'application/json' });
-    return this.http.put<User>(`${this.urlApi}/${id}`, user, { headers, withCredentials: false })
-      .pipe(
-        catchError(err => {
-          console.error('UserService.updateUser error:', err);
-          return throwError(() => err);
-        })
-      );
-  }
-
-  deleteUser(id: string | number): Observable<void> {
-    return this.http.delete<void>(`${this.urlApi}/${id}`, { withCredentials: false })
-      .pipe(
-        catchError(err => {
-          console.error('UserService.deleteUser error:', err);
-          return throwError(() => err);
-        })
-      );
+  // DELETE /api/users/me: baja lógica.
+  // El back invalida todos los tokens, así que se cierra la sesión en el front.
+  deleteMe(): Observable<void> {
+    return this.http.delete<void>('/users/me').pipe(
+      tap(() => this.authService.logout()),
+    );
   }
 }

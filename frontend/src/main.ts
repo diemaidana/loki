@@ -7,14 +7,14 @@ import { appConfig } from './app/app.config';
 import { App } from './app/app';
 import { registerLocaleData } from '@angular/common';
 import localeEsAr from '@angular/common/locales/es-AR';
-import { LOCALE_ID, provideZoneChangeDetection } from '@angular/core';
+import { LOCALE_ID } from '@angular/core';
 
 registerLocaleData(localeEsAr);
 
 bootstrapApplication(App, {
   ...appConfig,
   providers: [
-    provideZoneChangeDetection(),...(appConfig.providers ?? []),
+    ...(appConfig.providers ?? []),
     { provide: LOCALE_ID, useValue: 'es-AR' },
   ]
 });

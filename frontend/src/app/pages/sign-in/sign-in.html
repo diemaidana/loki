@@ -1,48 +1,20 @@
-<!--
-<div class="container form-container">    
-    <h2>Iniciar sesion</h2>
-    <form [formGroup]="formSignIn" (ngSubmit)="handleSubmit()">
-        <div class="form-field">
-            <label for="email">Email: </label>
-            @if (email.invalid && email.touched) {
-                <span class="errorMessageForm">No puede estar vacio</span>
-            }
-            <input type="text" name="email" id="email" formControlName="email">
-        </div>
-        <div class="form-field">
-            <label for="password">Contraseña: </label>
-            @if (password.invalid && password.touched) {
-                <span class="errorMessageForm">No puede estar vacio</span>
-            }
-            <input type="password" name="password" id="password" formControlName="password">
-        </div>
-        <div class="registrarseField">
-            <span>¿No tiene una cuenta? <a routerLink="/sign-up">Unirse</a></span>
-        </div>
-        <div class="action-btns">
-            <button type="submit" class="btn btn-primary">Iniciar sesion</button>
-        </div>
-    </form>
-</div>
--->
-
 <p-card class="card">
     <div class="card-container">
         <h2>Bienvenido!</h2>
-        <form [formGroup]="formSignIn" class="form-container">
+        <form [formGroup]="formSignIn" (ngSubmit)="handleSubmit()" class="form-container">
             <div class="form-inputs">
                 <p-floatlabel variant="in" class="input-label">
                     <input name="email" id="email" pInputText formControlName="email" />
                     <label for="email">Email</label>
-                    @if(email.invalid && email.touched){
+                    @if (email.invalid && email.touched) {
                         <p-message severity="error" variant="simple" size="small" class="error-msg">
-                            Debe ingresar un email
+                            {{ email.hasError('required') ? 'Debe ingresar un email' : 'El formato del email no es válido' }}
                         </p-message>
                     }
                 </p-floatlabel>
                 <p-floatlabel variant="in" class="input-label">
-                    <p-password formControlName="password" inputId="in_label" />
-                    <label for="in_label">Password</label>
+                    <p-password formControlName="password" inputId="password" [feedback]="false" [toggleMask]="true" />
+                    <label for="password">Contraseña</label>
                     @if(password.invalid && password.touched){
                         <p-message severity="error" variant="simple" size="small" class="error-msg">
                             Debe ingresar una contraseña
@@ -50,10 +22,10 @@
                     }                    
                 </p-floatlabel>
                 <div class="forgot-password">
-                    <p-button label="Olvido su contraseña?" link size="small"/>
+                    <p-button label="¿Olvidaste tu contraseña?" link size="small" routerLink="/forgot-password" />
                 </div>
             </div>
-            <p-button (click)="handleSubmit()" label="Iniciar sesion" [style]="{'width': '100%'}" />
+            <p-button type="submit" label="Iniciar sesión" [loading]="isLoading()" [style]="{ width: '100%' }" />
         </form>
         <p-divider />
         <h3>Todavia no te registraste?</h3>
@@ -61,10 +33,10 @@
         <p-button routerLink="/sign-up" label="Registrarse" link size="large"/>
     </div>
 
-    <p-dialog header="Error inicio de sesion" [(visible)]="errorVisible" [modal]="true" [style]="{ width: '25rem' }">
+    <p-dialog header="No pudimos iniciar sesión" [(visible)]="errorVisible" [modal]="true" [style]="{ width: '25rem' }">
         <div class="warn-dialog">
             <i class="pi pi-exclamation-circle"></i>
-            <p>Datos incorrectos o inexistentes</p>
+            <p>{{ errorMessage() }}</p>
         </div>
     </p-dialog>
 

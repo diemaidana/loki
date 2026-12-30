@@ -1,7 +1,10 @@
 import { Component, inject, signal } from '@angular/core';
-import { FormBuilder, ReactiveFormsModule, Validators, ɵInternalFormsSharedModule } from "@angular/forms";
+import { HttpErrorResponse } from '@angular/common/http';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { finalize } from 'rxjs';
 import { AuthService } from '../../auth/service/auth-service';
+import { ApiError } from '../../model/error/api-error';
 
 import { CardModule } from 'primeng/card';
 import { DividerModule } from 'primeng/divider';
@@ -24,7 +27,7 @@ import { Dialog } from 'primeng/dialog';
     PasswordModule,
     ButtonModule,
     MessageModule,
-    Dialog
+    Dialog,
   ],
   templateUrl: './sign-in.html',
   styleUrl: './sign-in.css',
@@ -35,57 +38,69 @@ export class SignIn {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
 
-  protected isLoading = signal(false);
-  protected errorMessage = signal<string | null>(null);
-
-  protected errorVisible = signal(false);
+  protected readonly isLoading = signal(false);
+  protected readonly errorMessage = signal<string | null>(null);
+  protected readonly errorVisible = signal(false);
 
   readonly formSignIn = this.formBuilder.nonNullable.group({
-    email: ["", [Validators.required]],
-    password: ["", [Validators.required]]
-  })
+    email: ['', [Validators.required, Validators.email]],
+    password: ['', [Validators.required]],
+  });
 
-  get email(){
+  get email() {
     return this.formSignIn.controls.email;
   }
 
-  get password(){
+  get password() {
     return this.formSignIn.controls.password;
   }
 
-  get touched(){
-    return this.formSignIn.touched;
-  }
-  
-handleSubmit() {
-    if (this.formSignIn.invalid) {
+  handleSubmit(): void {
+    if (this.formSignIn.invalid || this.isLoading()) {
       this.formSignIn.markAllAsTouched();
       return;
     }
 
     this.isLoading.set(true);
-    this.errorVisible.set(false); // Reiniciar estado del popup
+    this.errorVisible.set(false);
 
-    const rawValues = this.formSignIn.getRawValue();
-    const email = rawValues.email.trim();
-    const password = rawValues.password.trim();
+    const { email, password } = this.formSignIn.getRawValue();
 
-    // Nos suscribimos al Observable del login
-    this.auth.login(email, password).subscribe({
-      next: () => {
-        // ✅ Login exitoso
-        this.isLoading.set(false);
-        
-        // Redirigir a la URL de retorno (si existe) o al Home
-        this.router.navigateByUrl("/");
-      },
-      error: (err) => {
-        // ❌ Login fallido
-        console.error(err);
-        this.isLoading.set(false);
-        this.errorVisible.set(true);        
-        this.errorMessage.set('Credenciales inválidas. Intente nuevamente.');
-      }
-    });
+    // La contraseña se manda tal cual: los espacios pueden ser parte de ella.
+    this.auth.login(email.trim(), password)
+      .pipe(finalize(() => this.isLoading.set(false)))
+      .subscribe({
+        next: () => this.router.navigateByUrl(this.safeReturnUrl()),
+        error: (err: HttpErrorResponse) => {
+          this.errorMessage.set(this.errorMessageFor(err));
+          this.errorVisible.set(true);
+        },
+      });
+  }
+
+  // Traduce la respuesta del back a un mensaje para el usuario.
+  private errorMessageFor(err: HttpErrorResponse): string {
+    const apiError = err.error as ApiError | null;
+
+    switch (err.status) {
+      case 0:
+        return 'No se pudo conectar con el servidor. Intentá de nuevo en unos minutos.';
+      case 400:
+        return 'Revisá el email y la contraseña.';
+      case 401:
+        return 'Email o contraseña incorrectos.';
+      case 423:
+        // El back informa cuánto dura el bloqueo.
+        return apiError?.detail ?? 'Tu cuenta está bloqueada temporalmente.';
+      default:
+        return 'Ocurrió un error inesperado. Intentá de nuevo.';
+    }
+  }
+
+  // Solo se aceptan rutas internas, para evitar que un link armado
+  // (/sign-in?returnUrl=https://sitio-falso.com) te saque de la app después del login.
+  private safeReturnUrl(): string {
+    const url = this.route.snapshot.queryParamMap.get('returnUrl');
+    return url && url.startsWith('/') && !url.startsWith('//') ? url : '/';
   }
 }

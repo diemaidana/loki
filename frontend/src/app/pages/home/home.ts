@@ -1,14 +1,11 @@
 import { Component, CUSTOM_ELEMENTS_SCHEMA, effect, inject, OnInit } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { ProductService } from '../../service/product';
-import { Product } from '../../model/product';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { CurrencyPipe } from '@angular/common';
-
 import { ButtonModule } from 'primeng/button';
 import { DividerModule } from 'primeng/divider';
 import { User } from '../../model/user';
-import { UserService } from '../../service/user-service';
 import { AuthService } from '../../auth/service/auth-service';
 
 @Component({

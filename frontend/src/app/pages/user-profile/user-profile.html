@@ -119,7 +119,8 @@
     </ng-template>
 
     <ng-template #footer>
-      <p-button label="Eliminar cuenta" severity="danger" [text]="true" icon="pi pi-trash" (onClick)="confirmDelete()" />
+        <p-button label="Cambiar contraseña" icon="pi pi-key" [text]="true" routerLink="/profile/password" />
+        <p-button label="Eliminar cuenta" severity="danger" [text]="true" icon="pi pi-trash" (onClick)="confirmDelete()" />
     </ng-template>
   }
 </p-card>

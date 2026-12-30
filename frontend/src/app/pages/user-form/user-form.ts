@@ -222,7 +222,12 @@ export class UserForm {
       this.messageService.add({ severity: 'error', summary: 'Revisá los datos', detail: 'Hay campos con errores.' });
       return;
     }
-
+    if (err.status === 409) {
+      const control = this.form.controls.documentNumber;
+      control.setErrors({ server: apiError?.detail ?? 'Ya existe una cuenta con ese documento.' });
+      control.markAsTouched();
+      return;
+    }
     const detail = err.status === 0
       ? 'No se pudo conectar con el servidor. Intentá de nuevo en unos minutos.'
       : 'Ocurrió un error inesperado. Intentá de nuevo.';

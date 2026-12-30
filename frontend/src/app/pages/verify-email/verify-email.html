@@ -1,0 +1,62 @@
+<p-card class="card">
+  <div class="card-container">
+    @switch (status()) {
+      @case ('verifying') {
+        <p-progress-spinner ariaLabel="Verificando" />
+        <p>Estamos verificando tu email…</p>
+      }
+
+      @case ('verified') {
+        <h2>¡Email verificado!</h2>
+        <p>Ya podés iniciar sesión con tu cuenta.</p>
+        <p-button label="Iniciar sesión" routerLink="/sign-in" [style]="{ width: '100%' }" />
+      }
+
+      @case ('already-used') {
+        <h2>Este link ya se usó</h2>
+        <p>Si ya verificaste tu email, podés iniciar sesión normalmente.</p>
+        <p-button label="Iniciar sesión" routerLink="/sign-in" [style]="{ width: '100%' }" />
+      }
+
+      @case ('network-error') {
+        <h2>No pudimos conectarnos</h2>
+        <p>Revisá tu conexión e intentá de nuevo.</p>
+        <p-button label="Reintentar" (onClick)="verify()" [style]="{ width: '100%' }" />
+      }
+
+      @default {
+        <!-- expired o invalid: se ofrece reenviar el email -->
+        @if (status() === 'expired') {
+          <h2>El link venció</h2>
+          <p>Pedí uno nuevo con tu email.</p>
+        } @else if (hasToken()) {
+          <h2>El link no es válido</h2>
+          <p>Puede que esté incompleto. Pedí uno nuevo con tu email.</p>
+        } @else {
+          <h2>Verificá tu email</h2>
+          <p>Ingresá tu email y te mandamos un link de verificación.</p>
+        }
+
+        @if (resent()) {
+          <p-message severity="success">
+            Si el email está registrado y todavía no fue verificado, te enviamos un link nuevo.
+          </p-message>
+        } @else {
+          <form [formGroup]="resendForm" (ngSubmit)="resend()" class="form-inputs">
+            <p-floatlabel variant="in" class="input-label">
+              <input id="email" type="email" pInputText formControlName="email" />
+              <label for="email">Email</label>
+            </p-floatlabel>
+            @if (resendForm.controls.email.invalid && resendForm.controls.email.touched) {
+              <p-message severity="error" variant="simple" size="small">Ingresá un email válido.</p-message>
+            }
+            @if (resendError(); as msg) {
+              <p-message severity="error" variant="simple" size="small">{{ msg }}</p-message>
+            }
+            <p-button type="submit" label="Reenviar email" [loading]="isResending()" [style]="{ width: '100%' }" />
+          </form>
+        }
+      }
+    }
+  </div>
+</p-card>

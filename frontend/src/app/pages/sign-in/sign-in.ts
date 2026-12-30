@@ -41,6 +41,7 @@ export class SignIn {
   protected readonly isLoading = signal(false);
   protected readonly errorMessage = signal<string | null>(null);
   protected readonly errorVisible = signal(false);
+  protected readonly needsVerification = signal(false);
 
   readonly formSignIn = this.formBuilder.nonNullable.group({
     email: ['', [Validators.required, Validators.email]],
@@ -63,6 +64,7 @@ export class SignIn {
 
     this.isLoading.set(true);
     this.errorVisible.set(false);
+    this.needsVerification.set(false);
 
     const { email, password } = this.formSignIn.getRawValue();
 
@@ -73,6 +75,7 @@ export class SignIn {
         next: () => this.router.navigateByUrl(this.safeReturnUrl()),
         error: (err: HttpErrorResponse) => {
           this.errorMessage.set(this.errorMessageFor(err));
+          this.needsVerification.set(err.status === 403);
           this.errorVisible.set(true);
         },
       });
@@ -89,6 +92,8 @@ export class SignIn {
         return 'Revisá el email y la contraseña.';
       case 401:
         return 'Email o contraseña incorrectos.';
+      case 403:
+        return 'Tenés que verificar tu email antes de iniciar sesión.';
       case 423:
         // El back informa cuánto dura el bloqueo.
         return apiError?.detail ?? 'Tu cuenta está bloqueada temporalmente.';

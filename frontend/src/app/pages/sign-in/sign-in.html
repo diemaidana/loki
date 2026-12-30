@@ -32,12 +32,14 @@
         <p>Hazlo ahora, es <span>gratis!</span></p>
         <p-button routerLink="/sign-up" label="Registrarse" link size="large"/>
     </div>
-
     <p-dialog header="No pudimos iniciar sesión" [(visible)]="errorVisible" [modal]="true" [style]="{ width: '25rem' }">
         <div class="warn-dialog">
             <i class="pi pi-exclamation-circle"></i>
             <p>{{ errorMessage() }}</p>
         </div>
+        @if (needsVerification()) {
+            <a routerLink="/verify-email" (click)="errorVisible.set(false)">Reenviar email de verificación</a>
+        }
     </p-dialog>
 
 </p-card>
